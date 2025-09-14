@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - SOMALI CARS</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="nav-brand">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/0/0d/Flag_of_Somalia.svg" alt="Somali Flag"
+                    class="flag-logo">
+                <span>SOMALI CARS</span>
+            </div>
+            <div class="nav-menu">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="cart.html" class="nav-link" id="cart-link" style="display: none;">
+                    <i class="fas fa-shopping-cart"></i>
+                    Cart <span id="cart-count" class="cart-count">0</span>
+                </a>
+                <a href="orders.html" class="nav-link" id="orders-link" style="display: none;">Orders</a>
+                <div class="user-menu" id="user-menu" style="display: none;">
+                    <span id="user-name"></span>
+                    <button id="logout-btn" class="btn btn-outline">Logout</button>
+                </div>
+                <div class="auth-buttons" id="auth-buttons">
+                    <a href="login.html" class="btn btn-primary">Login</a>
+                    <a href="register.html" class="btn btn-outline">Register</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="index.html">Home</a>
+                <span>/</span>
+                <span>My Orders</span>
+            </div>
+
+            <div class="orders-container">
+                <h1>My Orders</h1>
+
+                <div id="orders-list" class="orders-list">
+                    <!-- Orders will be loaded here -->
+                </div>
+
+                <div id="empty-orders" class="empty-orders">
+                    <i class="fas fa-shopping-bag"></i>
+                    <h3>No orders yet</h3>
+                    <p>Start shopping to see your order history!</p>
+                    <a href="index.html" class="btn btn-primary">Browse Products</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 SOMALI CARS. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!isAuthenticated()) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            loadOrders();
+        });
+
+        async function loadOrders() {
+            try {
+                const response = await fetch('http://localhost:5000/orders', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const orders = await response.json();
+                    if (orders && orders.length > 0) {
+                        displayOrders(orders);
+                    } else {
+                        showEmptyOrders();
+                    }
+                } else {
+                    showEmptyOrders();
+                }
+            } catch (error) {
+                console.error('Error loading orders:', error);
+                showEmptyOrders();
+            }
+        }
+
+        function displayOrders(orders) {
+            const ordersList = document.getElementById('orders-list');
+            const emptyOrders = document.getElementById('empty-orders');
+
+            emptyOrders.style.display = 'none';
+            ordersList.style.display = 'block';
+
+            ordersList.innerHTML = orders.map(order => {
+                const orderDate = new Date(order.createdAt).toLocaleDateString();
+                const total = order.items.reduce((sum, item) => {
+                    return sum + (parseFloat(item.product.price) * item.quantity);
+                }, 0);
+
+                return `
+                    <div class="order-card">
+                        <div class="order-header">
+                            <div class="order-info">
+                                <h3>Order #${order.id}</h3>
+                                <p class="order-date">${orderDate}</p>
+                                <span class="order-status ${order.status}">${order.status}</span>
+                            </div>
+                            <div class="order-total">
+                                $${total.toLocaleString()}
+                            </div>
+                        </div>
+                        
+                        <div class="order-items">
+                            ${order.items.map(item => `
+                                <div class="order-item">
+                                    <div class="order-item-image">
+                                        <img src="${item.product.imageUrl}" alt="${item.product.name}">
+                                    </div>
+                                    <div class="order-item-details">
+                                        <h4>${item.product.name}</h4>
+                                        <p>Qty: ${item.quantity}</p>
+                                        <p class="order-item-price">$${parseFloat(item.product.price).toLocaleString()}</p>
+                                    </div>
+                                    <div class="order-item-total">
+                                        $${(parseFloat(item.product.price) * item.quantity).toLocaleString()}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showEmptyOrders() {
+            document.getElementById('orders-list').style.display = 'none';
+            document.getElementById('empty-orders').style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>
